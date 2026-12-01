@@ -1,0 +1,125 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum Tier {
+  FREE
+  VIP
+  VVIP
+}
+
+enum PredictionResult {
+  PENDING
+  WON
+  LOST
+}
+
+enum PaymentStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum PaymentCountry {
+  GHANA
+  NIGERIA
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  name         String?
+  passwordHash String
+  role         Role      @default(USER)
+  vipExpiresAt  DateTime?
+  vvipExpiresAt DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  payments          PaymentRequest[]
+  predictionAccesses PredictionAccess[]
+
+  @@index([vipExpiresAt])
+  @@index([vvipExpiresAt])
+}
+
+model Prediction {
+  id                String           @id @default(cuid())
+  league            String
+  homeTeam          String
+  awayTeam          String
+  matchTime         DateTime
+  odds              String
+  predictionContent String
+  tier              Tier             @default(FREE)
+  result            PredictionResult @default(PENDING)
+  cardPrice         Float            @default(0)
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  paymentRequests PaymentRequest[]
+  accesses        PredictionAccess[]
+
+  @@index([tier, matchTime])
+  @@index([matchTime])
+  @@index([result])
+}
+
+model PredictionAccess {
+  id           String   @id @default(cuid())
+  userId       String
+  predictionId String
+  createdAt    DateTime @default(now())
+
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  prediction Prediction @relation(fields: [predictionId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, predictionId])
+  @@index([userId])
+}
+
+model PaymentRequest {
+  id              String          @id @default(cuid())
+  userId          String
+  tier            Tier
+  country         PaymentCountry  @default(GHANA)
+  currency        String          @default("GHS")
+  amount          Float
+  predictionId    String?
+  receiptUrl      String
+  status          PaymentStatus   @default(PENDING)
+  rejectionReason String?
+  reviewedAt      DateTime?
+  createdAt       DateTime        @default(now())
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  prediction Prediction? @relation(fields: [predictionId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([userId, createdAt])
+  @@index([predictionId])
+}
+
+model AppSettings {
+  id                  Int      @id @default(1)
+  currency            String   @default("GHS")
+  vipPrice            Float    @default(50)
+  vvipPrice           Float    @default(500)
+  vipDurationDays     Int      @default(30)
+  vvipDurationDays    Int      @default(30)
+  paymentInstructions String   @default("")
+  ngnRate             Float    @default(12)
+  ghanaAccounts       String   @default("Telecel | 0503116441 | ABDUL RAHMAN\nMTN | 0599936841 | VICTORIA AMATSI")
+  nigeriaAccounts     String   @default("Opay | 8133096304 | JULIANA APOBA")
+  updatedAt           DateTime @updatedAt
+}

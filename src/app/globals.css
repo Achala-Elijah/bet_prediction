@@ -1,0 +1,76 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #05080f;
+  --color-ink-2: #080d18;
+  --color-panel: #0b1220;
+  --color-panel-2: #101a2b;
+  --color-line: #1b2637;
+  --color-line-2: #243349;
+  --color-brand: #2cf38b;
+  --color-brand-soft: #0d2f22;
+  --color-brand-line: #1f6a4b;
+  --color-flame: #ff4b2b;
+  --color-flame-2: #ff8a00;
+  --color-muted: #8b98ad;
+  --color-muted-2: #5c6a80;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  background: var(--color-ink);
+  color: #f2f5fa;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--color-brand);
+  color: #04120b;
+}
+
+.bg-grid {
+  background-image:
+    radial-gradient(60rem 40rem at 110% -10%, rgba(44, 243, 139, 0.07), transparent 60%),
+    radial-gradient(50rem 30rem at -10% 0%, rgba(255, 75, 43, 0.06), transparent 60%);
+}
+
+.glass {
+  background: linear-gradient(180deg, rgba(16, 26, 43, 0.85), rgba(11, 18, 32, 0.95));
+  border: 1px solid var(--color-line);
+}
+
+.glow-brand {
+  box-shadow: 0 0 0 1px rgba(44, 243, 139, 0.25), 0 8px 40px -12px rgba(44, 243, 139, 0.35);
+}
+
+.text-gradient-flame {
+  background: linear-gradient(90deg, var(--color-flame), var(--color-flame-2));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.btn-flame {
+  background: linear-gradient(90deg, #ff3d1f 0%, #ff7a00 100%);
+  color: #fff;
+  box-shadow: 0 10px 30px -12px rgba(255, 90, 0, 0.65);
+}
+
+.blurred-tip {
+  filter: blur(7px);
+  user-select: none;
+  pointer-events: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
