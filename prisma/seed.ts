@@ -84,6 +84,35 @@ async function main() {
     console.log(`Set the default GHS 30 card price on ${unpriced.count} VIP prediction(s).`);
   }
 
+  const unpicked = await prisma.prediction.findMany({
+    where: { picks: { none: {} } },
+    select: {
+      id: true,
+      league: true,
+      homeTeam: true,
+      awayTeam: true,
+      matchTime: true,
+      odds: true,
+      predictionContent: true,
+      result: true,
+    },
+  });
+  if (unpicked.length > 0) {
+    await prisma.predictionPick.createMany({
+      data: unpicked.map((prediction) => ({
+        predictionId: prediction.id,
+        league: prediction.league,
+        homeTeam: prediction.homeTeam,
+        awayTeam: prediction.awayTeam,
+        matchTime: prediction.matchTime,
+        odds: prediction.odds,
+        predictionContent: prediction.predictionContent,
+        result: prediction.result,
+      })),
+    });
+    console.log(`Backfilled ${unpicked.length} existing card pick(s).`);
+  }
+
   console.log(`Admin ready: ${admin.email} (role ${admin.role})`);
   console.log("Seed complete. Demo VVIP price is intentionally high; adjust in /admin/settings.");
 }

@@ -21,6 +21,7 @@ import {
   formatMoney,
   paymentCountryLabel,
   paymentPlanLabel,
+  predictionLabel,
 } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "My dashboard" };
@@ -33,7 +34,7 @@ export default async function DashboardPage() {
       orderBy: { createdAt: "desc" },
       take: 25,
       include: {
-        prediction: { select: { homeTeam: true, awayTeam: true, league: true } },
+        prediction: { select: { title: true, homeTeam: true, awayTeam: true, league: true } },
       },
     }),
     prisma.predictionAccess.findMany({
@@ -44,6 +45,7 @@ export default async function DashboardPage() {
         prediction: {
           select: {
             id: true,
+            title: true,
             league: true,
             homeTeam: true,
             awayTeam: true,
@@ -115,7 +117,7 @@ export default async function DashboardPage() {
                   : "No active membership. Free tips are always open."}
               </p>
               <p className="mt-2 text-xs leading-relaxed text-muted-2">
-                VIP cards are bought one game at a time; VVIP unlocks every card.
+                VIP cards are bought one at a time; VVIP unlocks every card.
               </p>
               <Link href="/vip" className="mt-3 inline-flex text-xs font-semibold text-brand hover:underline">
                 Buy a VIP card →
@@ -188,7 +190,7 @@ export default async function DashboardPage() {
                     <div className="flex flex-wrap items-center gap-2">
                       <Ticket className="size-4 text-amber-300" />
                       <p className="truncate text-sm font-bold text-white">
-                        {prediction.homeTeam} vs {prediction.awayTeam}
+                        {predictionLabel(prediction)}
                       </p>
                     </div>
                     <p className="mt-1 text-xs text-muted-2">

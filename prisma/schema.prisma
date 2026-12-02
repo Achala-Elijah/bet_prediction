@@ -55,6 +55,7 @@ model User {
 
 model Prediction {
   id                String           @id @default(cuid())
+  title             String?
   league            String
   homeTeam          String
   awayTeam          String
@@ -67,10 +68,31 @@ model Prediction {
   createdAt         DateTime         @default(now())
   updatedAt         DateTime         @updatedAt
 
+  picks           PredictionPick[]
   paymentRequests PaymentRequest[]
   accesses        PredictionAccess[]
 
   @@index([tier, matchTime])
+  @@index([matchTime])
+  @@index([result])
+}
+
+model PredictionPick {
+  id                String           @id @default(cuid())
+  predictionId      String
+  league            String
+  homeTeam          String
+  awayTeam          String
+  matchTime         DateTime
+  odds              String
+  predictionContent String
+  result            PredictionResult @default(PENDING)
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  prediction Prediction @relation(fields: [predictionId], references: [id], onDelete: Cascade)
+
+  @@index([predictionId])
   @@index([matchTime])
   @@index([result])
 }

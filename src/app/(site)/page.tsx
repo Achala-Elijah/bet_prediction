@@ -31,7 +31,7 @@ const WIDGETS: {
     tier: "VIP",
     href: "/vip",
     title: "VIP Slips",
-    blurb: "Value fixed-odds slips priced per card — buy only the game you want, keep it forever.",
+    blurb: "Value fixed-odds slips priced per card — buy only the card you want, keep it forever.",
     icon: Crown,
     card: "border-amber-400/30 bg-gradient-to-br from-amber-400/10 via-panel to-panel hover:border-amber-300/60",
     iconBox: "border-amber-400/40 bg-[#1a1204] text-amber-300",

@@ -1,12 +1,13 @@
 import Link from "next/link";
-import { CalendarDays, Lock, Sparkles } from "lucide-react";
+import { Lock, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PaymentDialog } from "@/components/payments/payment-dialog";
-import { OddsChip, ResultBadge, TierBadge } from "@/components/badges";
+import { TierBadge } from "@/components/badges";
+import { PickList } from "@/components/predictions/pick-list";
 import type { PaymentAccount } from "@/lib/payment-accounts";
 import { amountInCountry, vipCardReference, vvipReference } from "@/lib/payments";
-import type { PredictionCard } from "@/lib/predictions";
-import { cn, formatDateTime, formatMoney, parseOdds } from "@/lib/utils";
+import { cardLeagueLabel, cardTitle, type PredictionCard } from "@/lib/predictions";
+import { cn, formatMoney, parseOdds } from "@/lib/utils";
 
 type Country = "GHANA" | "NIGERIA";
 
@@ -32,7 +33,9 @@ export function PremiumCard({
   currency,
 }: Props) {
   const locked = !prediction.unlocked;
-  const isHighOdds = parseOdds(prediction.odds) >= 20;
+  const pickCount = prediction.picks.length;
+  const maxOdds = Math.max(0, ...prediction.picks.map((pick) => parseOdds(pick.odds)));
+  const isHighOdds = maxOdds >= 20;
   const isVipCard = prediction.tier === "VIP";
   const sellable = isVipCard && prediction.cardPrice > 0;
   const cardAmounts: Record<Country, number> = {
@@ -44,6 +47,8 @@ export function PremiumCard({
     : userId
       ? vvipReference(userId)
       : undefined;
+  const leagueLabel = cardLeagueLabel(prediction);
+  const title = cardTitle(prediction);
 
   return (
     <article
@@ -53,59 +58,42 @@ export function PremiumCard({
       )}
     >
       <div className="flex items-center justify-between gap-2">
-        <TierBadge tier={prediction.tier} />
+        <div className="flex flex-wrap items-center gap-2">
+          <TierBadge tier={prediction.tier} />
+          <span className="rounded-full border border-line bg-panel px-2 py-1 text-[10px] font-bold tracking-wider text-muted-2 uppercase">
+            {pickCount} {pickCount === 1 ? "pick" : "picks"}
+          </span>
+        </div>
         {isHighOdds && (
           <span className="inline-flex items-center gap-1 rounded-full border border-brand-line bg-brand-soft/70 px-2.5 py-1 text-[10px] font-bold tracking-wider text-brand uppercase">
-            <Sparkles className="size-3" /> {parseOdds(prediction.odds)}+ odds
+            <Sparkles className="size-3" /> {Math.floor(maxOdds)}+ odds
           </span>
         )}
       </div>
 
       <p className="mt-4 text-[11px] font-bold tracking-[0.14em] text-brand/70 uppercase">
-        {prediction.league}
+        {leagueLabel}
       </p>
       <Link
         href={`/predictions/${prediction.id}`}
         className="mt-1 block py-1.5 text-base font-bold text-white hover:text-brand"
       >
-        {prediction.homeTeam}{" "}
-        <span className="mx-1 text-xs font-medium text-muted-2">vs</span>{" "}
-        {prediction.awayTeam}
+        {title}
       </Link>
 
-      <div className="relative mt-4 flex h-44 items-center justify-center overflow-hidden rounded-2xl border border-line/70 bg-ink-2/80">
-        {locked ? (
-          <>
-            <div className="absolute inset-0 flex flex-col justify-center gap-3 px-6 opacity-35" aria-hidden>
-              <span className="blurred-tip h-3 w-4/5 rounded bg-muted/40" />
-              <span className="blurred-tip h-3 w-3/5 rounded bg-muted/40" />
-              <span className="blurred-tip h-3 w-2/3 rounded bg-muted/40" />
-            </div>
-            <div className="relative grid size-16 place-items-center rounded-2xl border border-brand-line/80 bg-[#06150f] text-brand shadow-[0_0_40px_-10px_rgba(44,243,139,0.6)]">
-              <Lock className="size-7" />
-            </div>
-          </>
-        ) : (
-          <div className="px-5 text-center">
-            <p className="text-[10px] font-bold tracking-[0.2em] text-muted-2 uppercase">Prediction</p>
-            <p className="mt-2 text-xl font-extrabold text-brand italic">
-              {prediction.predictionContent}
-            </p>
-            <div className="mt-3 flex justify-center">
-              <ResultBadge result={prediction.result} />
-            </div>
-          </div>
-        )}
+      <div className="mt-3">
+        <PickList picks={prediction.picks} showContent={prediction.unlocked} />
       </div>
 
-      <div className="mt-4 flex items-center gap-1.5 text-xs text-muted-2">
-        <CalendarDays className="size-3.5" />
-        {formatDateTime(prediction.matchTime)}
-      </div>
+      {locked && (
+        <p className="mt-3 flex items-start gap-2 rounded-xl border border-line/70 bg-panel/40 px-3 py-2 text-[11px] leading-relaxed text-muted-2">
+          <Lock className="mt-0.5 size-3.5 shrink-0 text-brand" />
+          These tips stay hidden until this card is unlocked.
+        </p>
+      )}
 
-      <div className="mt-auto flex items-center justify-between gap-3 pt-4">
-        <OddsChip odds={prediction.odds} />
-        {locked && (
+      {locked && (
+        <div className="mt-auto flex items-center justify-end gap-3 pt-4">
           <span className="text-right text-xs text-muted-2">
             {sellable ? (
               <>
@@ -125,18 +113,14 @@ export function PremiumCard({
               </>
             )}
           </span>
-        )}
-      </div>
+        </div>
+      )}
 
       {locked ? (
         <PaymentDialog
           kind={sellable ? "CARD" : "VVIP"}
           predictionId={sellable ? prediction.id : undefined}
-          label={
-            sellable
-              ? `${prediction.homeTeam} vs ${prediction.awayTeam}`
-              : "VVIP membership"
-          }
+          label={sellable ? title : "VVIP membership"}
           reference={reference}
           amounts={sellable ? cardAmounts : membershipAmounts}
           accounts={accounts}

@@ -39,7 +39,7 @@ export default async function UpgradePage({
   const [settings, minVip] = await Promise.all([
     getSettings(),
     prisma.prediction.aggregate({
-      where: { tier: "VIP", cardPrice: { gt: 0 } },
+      where: { tier: "VIP", cardPrice: { gt: 0 }, result: "PENDING" },
       _min: { cardPrice: true },
     }),
   ]);
@@ -90,12 +90,12 @@ export default async function UpgradePage({
           </div>
           <div className="mt-5 flex items-baseline gap-2">
             <span className="text-3xl font-extrabold text-white">{formatMoney(vipFrom, "GHS")}</span>
-            <span className="text-sm text-muted">from · one prediction</span>
+            <span className="text-sm text-muted">from · per card</span>
           </div>
           <ul className="mt-5 flex flex-col gap-2.5">
             {[
               "Each card shows its own price — ₵30 or ₵40 (₦5,000 or ₦8,000)",
-              "Pay only for the game you want",
+              "Pay only for the card you want",
               "Unlocked permanently after approval",
             ].map((feature) => (
               <li key={feature} className="flex items-start gap-2 text-sm text-muted">

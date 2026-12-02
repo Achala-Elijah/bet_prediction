@@ -28,6 +28,7 @@ const navLinks = [
   { href: "/free-tips", label: "Free tips" },
   { href: "/vip", label: "VIP" },
   { href: "/vvip", label: "VVIP" },
+  { href: "/history", label: "History" },
   { href: "/upgrade", label: "Pricing" },
 ];
 

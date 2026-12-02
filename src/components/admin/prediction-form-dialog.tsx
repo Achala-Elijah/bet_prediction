@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useState } from "react";
-import { Pencil, Plus } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   createPredictionAction,
@@ -20,21 +20,39 @@ import { Input, Select, Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SubmitButton } from "@/components/submit-button";
 
-export type PredictionFormValues = {
-  id: string;
+export type PredictionPickValues = {
   league: string;
   homeTeam: string;
   awayTeam: string;
   matchTime: string;
   odds: string;
   predictionContent: string;
-  tier: "FREE" | "VIP" | "VVIP";
   result: "PENDING" | "WON" | "LOST";
-  cardPrice: number;
 };
+
+export type PredictionFormValues = {
+  id: string;
+  title: string;
+  tier: "FREE" | "VIP" | "VVIP";
+  cardPrice: number;
+  picks: PredictionPickValues[];
+};
+
+const emptyPick = (): PredictionPickValues => ({
+  league: "",
+  homeTeam: "",
+  awayTeam: "",
+  matchTime: "",
+  odds: "",
+  predictionContent: "",
+  result: "PENDING",
+});
 
 export function PredictionFormDialog({ initial }: { initial?: PredictionFormValues }) {
   const [open, setOpen] = useState(false);
+  const [picks, setPicks] = useState<PredictionPickValues[]>(
+    initial && initial.picks.length > 0 ? initial.picks : [emptyPick()],
+  );
   const [state, formAction] = useActionState(
     initial ? updatePredictionAction : createPredictionAction,
     undefined,
@@ -51,8 +69,27 @@ export function PredictionFormDialog({ initial }: { initial?: PredictionFormValu
     }
   }, [state]);
 
+  function handleOpenChange(next: boolean) {
+    setOpen(next);
+    if (next && !isEdit) setPicks([emptyPick()]);
+  }
+
+  function updatePick(index: number, patch: Partial<PredictionPickValues>) {
+    setPicks((current) =>
+      current.map((pick, position) => (position === index ? { ...pick, ...patch } : pick)),
+    );
+  }
+
+  function addPick() {
+    setPicks((current) => [...current, emptyPick()]);
+  }
+
+  function removePick(index: number) {
+    setPicks((current) => current.filter((_, position) => position !== index));
+  }
+
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         {isEdit ? (
           <Button variant="subtle" size="sm" className="h-10 lg:h-9">
@@ -60,34 +97,35 @@ export function PredictionFormDialog({ initial }: { initial?: PredictionFormValu
           </Button>
         ) : (
           <Button>
-            <Plus className="size-4" /> New prediction
+            <Plus className="size-4" /> New card
           </Button>
         )}
       </DialogTrigger>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{isEdit ? "Edit prediction" : "Publish a prediction"}</DialogTitle>
+          <DialogTitle>{isEdit ? "Edit card" : "Publish a card"}</DialogTitle>
           <DialogDescription>
             {isEdit
-              ? "Update the details or mark the final result."
-              : "Locked tiers hide this content until the customer upgrades."}
+              ? "Update the card, its predictions or mark each pick's final result."
+              : "A card can hold several predictions. Locked tiers hide the tips until the customer pays."}
           </DialogDescription>
         </DialogHeader>
 
         <form action={formAction} className="flex flex-col gap-4">
           {isEdit && <input type="hidden" name="id" value={initial!.id} />}
+          <input type="hidden" name="picks" value={JSON.stringify(picks)} />
 
-          <div className="grid gap-4 sm:grid-cols-[1.6fr_1fr]">
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="league">League</Label>
-              <Input
-                id="league"
-                name="league"
-                placeholder="UEFA Europa League"
-                defaultValue={initial?.league}
-                required
-              />
-            </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="title">Card name (optional)</Label>
+            <Input
+              id="title"
+              name="title"
+              placeholder="Saturday Banker — leave blank to show the first fixture"
+              defaultValue={initial?.title}
+            />
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-[1fr_1fr_1fr]">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="tier">Tier</Label>
               <Select id="tier" name="tier" defaultValue={initial?.tier ?? "FREE"}>
@@ -95,52 +133,6 @@ export function PredictionFormDialog({ initial }: { initial?: PredictionFormValu
                 <option value="VIP">VIP</option>
                 <option value="VVIP">VVIP</option>
               </Select>
-            </div>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="homeTeam">Home team</Label>
-              <Input
-                id="homeTeam"
-                name="homeTeam"
-                placeholder="Marseille"
-                defaultValue={initial?.homeTeam}
-                required
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="awayTeam">Away team</Label>
-              <Input
-                id="awayTeam"
-                name="awayTeam"
-                placeholder="PFC Levski Sofia"
-                defaultValue={initial?.awayTeam}
-                required
-              />
-            </div>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-3">
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="matchTime">Kick-off</Label>
-              <Input
-                id="matchTime"
-                name="matchTime"
-                type="datetime-local"
-                defaultValue={initial?.matchTime}
-                required
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="odds">Odds</Label>
-              <Input
-                id="odds"
-                name="odds"
-                placeholder="1.75 or 20+"
-                defaultValue={initial?.odds}
-                required
-              />
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="cardPrice">VIP card price (GHS)</Label>
@@ -153,30 +145,139 @@ export function PredictionFormDialog({ initial }: { initial?: PredictionFormValu
                 placeholder="30 or 40"
                 defaultValue={initial?.cardPrice ?? 30}
               />
-              <p className="text-[11px] leading-snug text-muted-2">
-                Used only when Tier is VIP. Nigeria is converted with the rate in Settings.
-              </p>
             </div>
+            <p className="self-end pb-2 text-[11px] leading-snug text-muted-2">
+              Price applies only to VIP cards.
+            </p>
           </div>
 
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="predictionContent">Prediction</Label>
-            <Textarea
-              id="predictionContent"
-              name="predictionContent"
-              placeholder="Home Over 1.5 Goals"
-              defaultValue={initial?.predictionContent}
-              required
-            />
-          </div>
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-bold text-white">Predictions on this card</p>
+              <span className="text-[11px] text-muted-2">
+                {picks.length} {picks.length === 1 ? "pick" : "picks"}
+              </span>
+            </div>
 
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="result">Result</Label>
-            <Select id="result" name="result" defaultValue={initial?.result ?? "PENDING"}>
-              <option value="PENDING">Pending</option>
-              <option value="WON">Won</option>
-              <option value="LOST">Lost</option>
-            </Select>
+            {picks.map((pick, index) => (
+              <div
+                key={index}
+                className="flex flex-col gap-3 rounded-2xl border border-line/80 bg-ink-2/50 p-4"
+              >
+                <div className="flex items-center justify-between">
+                  <p className="text-[11px] font-bold tracking-wider text-brand uppercase">
+                    Pick {index + 1}
+                  </p>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="size-8 text-red-400 hover:bg-red-500/10"
+                    aria-label={`Remove pick ${index + 1}`}
+                    disabled={picks.length === 1}
+                    onClick={() => removePick(index)}
+                  >
+                    <Trash2 className="size-3.5" />
+                  </Button>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-[1.6fr_1fr]">
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor={`league-${index}`}>League</Label>
+                    <Input
+                      id={`league-${index}`}
+                      value={pick.league}
+                      placeholder="UEFA Europa League"
+                      required
+                      onChange={(event) => updatePick(index, { league: event.target.value })}
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor={`odds-${index}`}>Odds</Label>
+                    <Input
+                      id={`odds-${index}`}
+                      value={pick.odds}
+                      placeholder="1.75 or 20+"
+                      required
+                      onChange={(event) => updatePick(index, { odds: event.target.value })}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor={`home-${index}`}>Home team</Label>
+                    <Input
+                      id={`home-${index}`}
+                      value={pick.homeTeam}
+                      placeholder="Marseille"
+                      required
+                      onChange={(event) => updatePick(index, { homeTeam: event.target.value })}
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor={`away-${index}`}>Away team</Label>
+                    <Input
+                      id={`away-${index}`}
+                      value={pick.awayTeam}
+                      placeholder="PFC Levski Sofia"
+                      required
+                      onChange={(event) => updatePick(index, { awayTeam: event.target.value })}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor={`kickoff-${index}`}>Kick-off</Label>
+                    <Input
+                      id={`kickoff-${index}`}
+                      type="datetime-local"
+                      value={pick.matchTime}
+                      required
+                      onChange={(event) => updatePick(index, { matchTime: event.target.value })}
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor={`result-${index}`}>Pick result</Label>
+                    <Select
+                      id={`result-${index}`}
+                      value={pick.result}
+                      onChange={(event) =>
+                        updatePick(index, {
+                          result: event.target.value as PredictionPickValues["result"],
+                        })
+                      }
+                    >
+                      <option value="PENDING">Pending</option>
+                      <option value="WON">Won</option>
+                      <option value="LOST">Lost</option>
+                    </Select>
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor={`content-${index}`}>Prediction</Label>
+                  <Textarea
+                    id={`content-${index}`}
+                    value={pick.predictionContent}
+                    placeholder="Home Over 1.5 Goals"
+                    required
+                    onChange={(event) =>
+                      updatePick(index, { predictionContent: event.target.value })
+                    }
+                  />
+                </div>
+              </div>
+            ))}
+
+            <Button type="button" variant="outline" onClick={addPick}>
+              <Plus className="size-4" /> Add another prediction
+            </Button>
+            <p className="text-[11px] leading-snug text-muted-2">
+              The card moves to History automatically once every pick has a Won or Lost result. A
+              card only counts as Won when all of its picks win.
+            </p>
           </div>
 
           <div className="mt-2 flex justify-end gap-2">
@@ -184,7 +285,7 @@ export function PredictionFormDialog({ initial }: { initial?: PredictionFormValu
               Cancel
             </Button>
             <SubmitButton pendingLabel="Saving…">
-              {isEdit ? "Save changes" : "Publish"}
+              {isEdit ? "Save changes" : "Publish card"}
             </SubmitButton>
           </div>
         </form>

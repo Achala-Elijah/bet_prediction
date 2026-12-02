@@ -32,6 +32,7 @@ export function SiteFooter() {
             <li><Link className="inline-flex min-h-10 items-center transition-colors hover:text-brand" href="/free-tips">Free predictions</Link></li>
             <li><Link className="inline-flex min-h-10 items-center transition-colors hover:text-brand" href="/vip">VIP predictions</Link></li>
             <li><Link className="inline-flex min-h-10 items-center transition-colors hover:text-brand" href="/vvip">VVIP predictions</Link></li>
+            <li><Link className="inline-flex min-h-10 items-center transition-colors hover:text-brand" href="/history">Results history</Link></li>
             <li><Link className="inline-flex min-h-10 items-center transition-colors hover:text-brand" href="/upgrade">VIP subscription</Link></li>
             <li><Link className="inline-flex min-h-10 items-center transition-colors hover:text-brand" href="/dashboard">My dashboard</Link></li>
             <li><Link className="inline-flex min-h-10 items-center transition-colors hover:text-brand" href="/login">Log in</Link></li>

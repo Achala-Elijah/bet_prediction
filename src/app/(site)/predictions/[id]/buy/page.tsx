@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft, Banknote, CalendarDays, Lock, ShieldCheck, Sparkles } from "lucide-react";
-import { OddsChip, TierBadge } from "@/components/badges";
+import { ArrowLeft, Banknote, Lock, ShieldCheck, Sparkles } from "lucide-react";
+import { TierBadge } from "@/components/badges";
 import { CountryPaymentForm } from "@/components/payments/country-payment-form";
 import { PaymentDialog } from "@/components/payments/payment-dialog";
 import { Button } from "@/components/ui/button";
@@ -14,10 +14,10 @@ import {
   vipCardReference,
   vvipReference,
 } from "@/lib/payments";
-import { getPrediction } from "@/lib/predictions";
+import { cardLeagueLabel, cardTitle, getPrediction } from "@/lib/predictions";
 import { getViewer } from "@/lib/session";
 import { getSettings } from "@/lib/settings";
-import { formatDateTime, formatMoney } from "@/lib/utils";
+import { formatMoney } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Buy VIP card" };
 
@@ -32,7 +32,12 @@ export default async function BuyCardPage({ params }: { params: Promise<{ id: st
   if (!prediction) notFound();
 
   const detailHref = `/predictions/${prediction.id}`;
-  if (prediction.tier !== "VIP" || prediction.cardPrice <= 0 || prediction.unlocked) {
+  if (
+    prediction.tier !== "VIP" ||
+    prediction.cardPrice <= 0 ||
+    prediction.unlocked ||
+    prediction.result !== "PENDING"
+  ) {
     redirect(detailHref);
   }
 
@@ -54,6 +59,8 @@ export default async function BuyCardPage({ params }: { params: Promise<{ id: st
     GHANA: parseAccounts(settings.ghanaAccounts),
     NIGERIA: parseAccounts(settings.nigeriaAccounts),
   };
+  const title = cardTitle(prediction);
+  const pickCount = prediction.picks.length;
 
   return (
     <main className="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6 sm:py-14">
@@ -68,20 +75,17 @@ export default async function BuyCardPage({ params }: { params: Promise<{ id: st
         <div className="border-b border-line/70 p-5 sm:p-7">
           <div className="flex flex-wrap items-center gap-2">
             <TierBadge tier={prediction.tier} />
+            <span className="rounded-full border border-line bg-panel px-2 py-1 text-[10px] font-bold tracking-wider text-muted-2 uppercase">
+              {pickCount} {pickCount === 1 ? "pick" : "picks"}
+            </span>
             <span className="text-[11px] font-bold tracking-[0.18em] text-amber-300/90 uppercase">
-              {prediction.league}
+              {cardLeagueLabel(prediction)}
             </span>
           </div>
           <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
-            {prediction.homeTeam}{" "}
-            <span className="mx-1 text-base font-medium text-muted-2">vs</span>{" "}
-            {prediction.awayTeam}
+            {title}
           </h1>
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted">
-            <span className="inline-flex items-center gap-1.5">
-              <CalendarDays className="size-4" /> {formatDateTime(prediction.matchTime)}
-            </span>
-            <OddsChip odds={prediction.odds} />
             <span className="inline-flex items-center gap-1.5 font-bold text-white">
               <Lock className="size-4 text-amber-300" />
               {formatMoney(prediction.cardPrice, "GHS")} per card
@@ -93,8 +97,9 @@ export default async function BuyCardPage({ params }: { params: Promise<{ id: st
           <section>
             <h2 className="text-lg font-extrabold text-white">Single-card purchase</h2>
             <p className="mt-2 text-sm leading-relaxed text-muted">
-              You are buying this one prediction. Once an admin confirms your payment, the pick stays
-              unlocked in your account permanently — including the final WON/LOST result.
+              You are buying this card with {pickCount} {pickCount === 1 ? "pick" : "picks"}. Once an
+              admin confirms your payment, every pick stays unlocked in your account permanently —
+              including the final WON/LOST results.
             </p>
             <ul className="mt-5 flex flex-col gap-3 text-sm text-muted">
               <li className="flex items-start gap-2">
@@ -139,9 +144,7 @@ export default async function BuyCardPage({ params }: { params: Promise<{ id: st
                   <p className="text-sm font-bold text-yellow-300">Payment awaiting approval</p>
                   <p className="mt-2 text-sm leading-relaxed text-muted">
                     {PENDING_PAYMENT_MESSAGE} Payment for{" "}
-                    <span className="font-semibold text-white">
-                      {prediction.homeTeam} vs {prediction.awayTeam}
-                    </span>
+                    <span className="font-semibold text-white">{title}</span>
                     .
                   </p>
                   <p className="mt-2 text-xs text-muted-2">
@@ -156,7 +159,7 @@ export default async function BuyCardPage({ params }: { params: Promise<{ id: st
                 <CountryPaymentForm
                   kind="CARD"
                   predictionId={prediction.id}
-                  label={`${prediction.homeTeam} vs ${prediction.awayTeam}`}
+                  label={title}
                   reference={reference}
                   amounts={amounts}
                   accounts={accounts}

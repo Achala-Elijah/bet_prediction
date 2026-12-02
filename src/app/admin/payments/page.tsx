@@ -45,7 +45,7 @@ export default async function AdminPaymentsPage({
       orderBy: { createdAt: "asc" },
       include: {
         user: { select: { email: true, name: true } },
-        prediction: { select: { homeTeam: true, awayTeam: true, league: true } },
+        prediction: { select: { title: true, homeTeam: true, awayTeam: true, league: true } },
       },
     }),
     prisma.paymentRequest.findMany({
@@ -54,7 +54,7 @@ export default async function AdminPaymentsPage({
       take: 100,
       include: {
         user: { select: { email: true, name: true } },
-        prediction: { select: { homeTeam: true, awayTeam: true, league: true } },
+        prediction: { select: { title: true, homeTeam: true, awayTeam: true, league: true } },
       },
     }),
     prisma.paymentRequest.groupBy({ by: ["status"], _count: { _all: true } }),

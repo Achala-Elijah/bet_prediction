@@ -200,7 +200,7 @@ export async function TierTips({
           <div>
             <h2 className="text-lg font-extrabold text-white">Want the higher-return slips?</h2>
             <p className="mt-1 max-w-xl text-sm leading-relaxed text-muted">
-              Buy VIP cards one at a time, or take VVIP membership and unlock every game on the
+              Buy VIP cards one at a time, or take VVIP membership and unlock every card on the
               site.
             </p>
           </div>

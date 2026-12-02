@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { approvePayment, rejectPayment, reopenPayment } from "@/lib/payments";
+import { aggregateResult } from "@/lib/predictions";
 import { prisma } from "@/lib/prisma";
 import { getViewer } from "@/lib/session";
 
@@ -20,7 +21,7 @@ function firstIssue(error: z.ZodError) {
   return error.issues[0]?.message ?? "Check the form values and try again.";
 }
 
-const predictionSchema = z.object({
+const pickSchema = z.object({
   league: z.string().trim().min(2, "League is required.").max(80),
   homeTeam: z.string().trim().min(2, "Home team is required.").max(60),
   awayTeam: z.string().trim().min(2, "Away team is required.").max(60),
@@ -34,23 +35,46 @@ const predictionSchema = z.object({
     .trim()
     .min(3, "Prediction content is required.")
     .max(300, "Prediction content must be 300 characters or fewer."),
-  tier: z.enum(["FREE", "VIP", "VVIP"]),
   result: z.enum(["PENDING", "WON", "LOST"]).default("PENDING"),
+});
+
+const predictionSchema = z.object({
+  title: z.string().trim().max(80).optional(),
+  tier: z.enum(["FREE", "VIP", "VVIP"]),
   cardPrice: z.coerce.number().min(0, "Card price cannot be negative.").max(1_000_000).default(0),
+  picks: z
+    .array(pickSchema)
+    .min(1, "Add at least one prediction to the card.")
+    .max(20, "A card can hold at most 20 predictions."),
 });
 
 function readPredictionForm(formData: FormData) {
+  let picks: unknown = [];
+  try {
+    picks = JSON.parse(String(formData.get("picks") ?? "[]"));
+  } catch {
+    picks = [];
+  }
+
   return predictionSchema.safeParse({
-    league: formData.get("league"),
-    homeTeam: formData.get("homeTeam"),
-    awayTeam: formData.get("awayTeam"),
-    matchTime: formData.get("matchTime"),
-    odds: formData.get("odds"),
-    predictionContent: formData.get("predictionContent"),
+    title: formData.get("title") ?? "",
     tier: formData.get("tier"),
-    result: formData.get("result") ?? "PENDING",
     cardPrice: formData.get("cardPrice") ?? 0,
+    picks,
   });
+}
+
+/** Card-level columns mirror the earliest pick so legacy lists keep sorting correctly. */
+function cardSummary(picks: z.infer<typeof pickSchema>[]) {
+  const first = [...picks].sort((a, b) => a.matchTime.getTime() - b.matchTime.getTime())[0];
+  return {
+    league: first.league,
+    homeTeam: first.homeTeam,
+    awayTeam: first.awayTeam,
+    matchTime: first.matchTime,
+    odds: first.odds,
+    predictionContent: first.predictionContent,
+  };
 }
 
 function revalidatePredictionSurfaces() {
@@ -58,6 +82,7 @@ function revalidatePredictionSurfaces() {
   revalidatePath("/free-tips");
   revalidatePath("/vip");
   revalidatePath("/vvip");
+  revalidatePath("/history");
   revalidatePath("/predictions/[id]", "page");
   revalidatePath("/admin");
   revalidatePath("/admin/predictions");
@@ -71,13 +96,19 @@ export async function createPredictionAction(
   const parsed = readPredictionForm(formData);
   if (!parsed.success) return { error: firstIssue(parsed.error) };
 
-  const data = {
-    ...parsed.data,
-    cardPrice: parsed.data.tier === "VIP" ? parsed.data.cardPrice : 0,
-  };
-  await prisma.prediction.create({ data });
+  const { title, tier, cardPrice, picks } = parsed.data;
+  await prisma.prediction.create({
+    data: {
+      ...cardSummary(picks),
+      title: title || null,
+      tier,
+      cardPrice: tier === "VIP" ? cardPrice : 0,
+      result: aggregateResult(picks.map((pick) => pick.result)),
+      picks: { create: picks },
+    },
+  });
   revalidatePredictionSurfaces();
-  return { ok: true, message: "Prediction published." };
+  return { ok: true, message: "Card published." };
 }
 
 export async function updatePredictionAction(
@@ -91,13 +122,20 @@ export async function updatePredictionAction(
   const parsed = readPredictionForm(formData);
   if (!parsed.success) return { error: firstIssue(parsed.error) };
 
-  const data = {
-    ...parsed.data,
-    cardPrice: parsed.data.tier === "VIP" ? parsed.data.cardPrice : 0,
-  };
-  await prisma.prediction.update({ where: { id }, data });
+  const { title, tier, cardPrice, picks } = parsed.data;
+  await prisma.prediction.update({
+    where: { id },
+    data: {
+      ...cardSummary(picks),
+      title: title || null,
+      tier,
+      cardPrice: tier === "VIP" ? cardPrice : 0,
+      result: aggregateResult(picks.map((pick) => pick.result)),
+      picks: { deleteMany: {}, create: picks },
+    },
+  });
   revalidatePredictionSurfaces();
-  return { ok: true, message: "Prediction updated." };
+  return { ok: true, message: "Card updated." };
 }
 
 export async function setPredictionResultAction(
@@ -108,7 +146,13 @@ export async function setPredictionResultAction(
   const parsed = z.enum(["PENDING", "WON", "LOST"]).safeParse(result);
   if (!parsed.success) return { ok: false, error: "Invalid result." };
 
-  await prisma.prediction.update({ where: { id }, data: { result: parsed.data } });
+  await prisma.$transaction([
+    prisma.predictionPick.updateMany({
+      where: { predictionId: id },
+      data: { result: parsed.data },
+    }),
+    prisma.prediction.update({ where: { id }, data: { result: parsed.data } }),
+  ]);
   revalidatePredictionSurfaces();
   return { ok: true };
 }

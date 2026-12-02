@@ -21,6 +21,7 @@ const links = [
   { href: "/free-tips", label: "Free tips" },
   { href: "/vip", label: "VIP tips" },
   { href: "/vvip", label: "VVIP tips" },
+  { href: "/history", label: "History" },
   { href: "/upgrade", label: "Pricing" },
 ];
 

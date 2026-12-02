@@ -13,13 +13,21 @@ export function formatMoney(amount: number, currency: string) {
   return `${symbol}${rounded.toLocaleString("en-GH")}`;
 }
 
+export function predictionLabel(card: {
+  title?: string | null;
+  homeTeam: string;
+  awayTeam: string;
+}) {
+  return card.title?.trim() || `${card.homeTeam} vs ${card.awayTeam}`;
+}
+
 export function paymentPlanLabel(payment: {
   tier: string;
-  prediction?: { homeTeam: string; awayTeam: string } | null;
+  prediction?: { title?: string | null; homeTeam: string; awayTeam: string } | null;
 }) {
   if (payment.tier === "VVIP") return "VVIP membership";
   if (payment.tier === "VIP" && payment.prediction) {
-    return `VIP card · ${payment.prediction.homeTeam} vs ${payment.prediction.awayTeam}`;
+    return `VIP card · ${predictionLabel(payment.prediction)}`;
   }
   return payment.tier === "VIP" ? "VIP membership" : payment.tier;
 }

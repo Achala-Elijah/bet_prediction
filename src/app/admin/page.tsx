@@ -13,7 +13,7 @@ import { PaymentReview } from "@/components/admin/payment-review";
 import { PredictionFormDialog } from "@/components/admin/prediction-form-dialog";
 import { paymentReference } from "@/lib/payments";
 import { prisma } from "@/lib/prisma";
-import { formatDateTime, formatMoney } from "@/lib/utils";
+import { formatDateTime, formatMoney, predictionLabel } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Admin overview" };
 
@@ -43,7 +43,7 @@ export default async function AdminOverviewPage() {
         take: 5,
         include: {
           user: { select: { email: true } },
-          prediction: { select: { homeTeam: true, awayTeam: true } },
+          prediction: { select: { title: true, homeTeam: true, awayTeam: true } },
         },
       }),
       prisma.prediction.findMany({
@@ -143,7 +143,7 @@ export default async function AdminOverviewPage() {
                       <p className="text-xs text-muted-2">
                         {payment.tier}
                         {payment.prediction
-                          ? ` · ${payment.prediction.homeTeam} vs ${payment.prediction.awayTeam}`
+                          ? ` · ${predictionLabel(payment.prediction)}`
                           : " · membership"}{" "}
                         · {formatDateTime(payment.createdAt)}
                       </p>
@@ -163,9 +163,7 @@ export default async function AdminOverviewPage() {
                   <PaymentReview
                     id={payment.id}
                     summary={`Approve ${payment.user.email} for ${payment.tier}${
-                      payment.prediction
-                        ? ` (${payment.prediction.homeTeam} vs ${payment.prediction.awayTeam})`
-                        : ""
+                      payment.prediction ? ` (${predictionLabel(payment.prediction)})` : ""
                     } (${formatMoney(payment.amount, payment.currency)})${
                       paymentReference(payment) ? ` · Ref ${paymentReference(payment)}` : ""
                     }`}
@@ -191,7 +189,7 @@ export default async function AdminOverviewPage() {
                 <li key={prediction.id} className="flex items-center justify-between gap-3 px-5 py-3.5">
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold text-white">
-                      {prediction.homeTeam} vs {prediction.awayTeam}
+                      {predictionLabel(prediction)}
                     </p>
                     <p className="flex items-center gap-1.5 text-xs text-muted-2">
                       <CalendarClock className="size-3" /> {formatDateTime(prediction.matchTime)}
