@@ -61,7 +61,7 @@ export function SettingsForm({ settings }: Props) {
           />
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="ngnRate">Naira per cedi</Label>
+          <Label htmlFor="ngnRate">Fallback naira per cedi</Label>
           <Input
             id="ngnRate"
             name="ngnRate"
@@ -75,9 +75,9 @@ export function SettingsForm({ settings }: Props) {
       </div>
 
       <p className="rounded-xl border border-line bg-ink-2/70 px-3 py-2.5 text-xs leading-relaxed text-muted-2">
-        Nigerian amounts are converted automatically: cedi price × naira-per-cedi rate. A ₵30 card
-        at rate {settings.ngnRate} shows as ₦{Math.round(30 * settings.ngnRate)}. VIP card prices are
-        set on each prediction.
+        Nigerian prices are fixed for the standard plans: ₵30 → ₦5,000, ₵40 → ₦8,000 and ₵500 VVIP →
+        ₦60,000. Any other card price uses the fallback rate above. VIP card prices are set on each
+        prediction.
       </p>
 
       <div className="flex flex-col gap-1.5">

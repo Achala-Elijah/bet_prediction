@@ -1,9 +1,12 @@
 import Link from "next/link";
 import { ArrowRight, Crown, Gem, Lock, Unlock } from "lucide-react";
+import { PaymentDialog } from "@/components/payments/payment-dialog";
 import { FreeTipRow } from "@/components/predictions/free-tip-row";
 import { OddsFilter } from "@/components/predictions/odds-filter";
 import { PremiumCard } from "@/components/predictions/premium-card";
 import { Button } from "@/components/ui/button";
+import { parseAccounts } from "@/lib/payment-accounts";
+import { amountInCountry, vvipReference } from "@/lib/payments";
 import { listPredictions } from "@/lib/predictions";
 import { getViewer } from "@/lib/session";
 import { getSettings } from "@/lib/settings";
@@ -73,6 +76,15 @@ export async function TierTips({
     Number.POSITIVE_INFINITY,
   );
   const vipFrom = Number.isFinite(vipMin) ? vipMin : 30;
+  const accounts = {
+    GHANA: parseAccounts(settings.ghanaAccounts),
+    NIGERIA: parseAccounts(settings.nigeriaAccounts),
+  };
+  const vvipAmounts = {
+    GHANA: settings.vvipPrice,
+    NIGERIA: amountInCountry(settings.vvipPrice, "NIGERIA", settings.ngnRate),
+  };
+  const vvipRef = viewer.user ? vvipReference(viewer.user.id) : undefined;
 
   return (
     <main className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 sm:py-14">
@@ -104,11 +116,21 @@ export async function TierTips({
                   </span>{" "}
                   / {settings.vvipDurationDays} days
                 </span>
-                <Button asChild variant="flame" size="lg" className="w-full sm:w-auto">
-                  <Link href="/upgrade?tier=VVIP">
-                    <Lock className="size-4" /> Unlock VVIP
-                  </Link>
-                </Button>
+                <PaymentDialog
+                  kind="VVIP"
+                  label="VVIP membership"
+                  reference={vvipRef}
+                  amounts={vvipAmounts}
+                  accounts={accounts}
+                  isAuthed={Boolean(viewer.user)}
+                  loginNext="/upgrade?tier=VVIP"
+                  title="Unlock VVIP all-access"
+                  variant="flame"
+                  size="lg"
+                  className="w-full sm:w-auto"
+                >
+                  <Lock className="size-4" /> Unlock VVIP
+                </PaymentDialog>
               </>
             ) : (
               <>
@@ -119,11 +141,21 @@ export async function TierTips({
                   </span>{" "}
                   each · VVIP unlocks everything
                 </span>
-                <Button asChild variant="flame" size="lg" className="w-full sm:w-auto">
-                  <Link href="/upgrade?tier=VVIP">
-                    <Lock className="size-4" /> Get VVIP
-                  </Link>
-                </Button>
+                <PaymentDialog
+                  kind="VVIP"
+                  label="VVIP membership"
+                  reference={vvipRef}
+                  amounts={vvipAmounts}
+                  accounts={accounts}
+                  isAuthed={Boolean(viewer.user)}
+                  loginNext="/upgrade?tier=VVIP"
+                  title="Unlock VVIP all-access"
+                  variant="flame"
+                  size="lg"
+                  className="w-full sm:w-auto"
+                >
+                  <Lock className="size-4" /> Get VVIP
+                </PaymentDialog>
               </>
             )}
           </div>
@@ -146,6 +178,11 @@ export async function TierTips({
               key={prediction.id}
               prediction={prediction}
               membershipPrice={settings.vvipPrice}
+              membershipAmounts={vvipAmounts}
+              accounts={accounts}
+              ngnRate={settings.ngnRate}
+              isAuthed={Boolean(viewer.user)}
+              userId={viewer.user?.id}
               currency="GHS"
             />
           ))}

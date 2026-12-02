@@ -4,7 +4,8 @@ import { redirect } from "next/navigation";
 import { BadgeCheck, Banknote, Crown, Gem, Send, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { CountryPaymentForm } from "@/components/payments/country-payment-form";
+import { NetworkLogo } from "@/components/payments/network-logo";
+import { PaymentDialog } from "@/components/payments/payment-dialog";
 import { parseAccounts } from "@/lib/payment-accounts";
 import {
   amountInCountry,
@@ -93,7 +94,7 @@ export default async function UpgradePage({
           </div>
           <ul className="mt-5 flex flex-col gap-2.5">
             {[
-              "Each card shows its own price (₵30 or ₵40)",
+              "Each card shows its own price — ₵30 or ₵40 (₦5,000 or ₦8,000)",
               "Pay only for the game you want",
               "Unlocked permanently after approval",
             ].map((feature) => (
@@ -123,7 +124,7 @@ export default async function UpgradePage({
             <span className="text-sm text-muted">/ {settings.vvipDurationDays} days</span>
           </div>
           <p className="mt-2 text-xs text-muted-2">
-            Nigeria: {formatMoney(amounts.NIGERIA, "NGN")} · ₵1 = ₦{settings.ngnRate}
+            Nigeria: {formatMoney(amounts.NIGERIA, "NGN")} · cards ₦5,000 / ₦8,000
           </p>
           <ul className="mt-4 flex flex-col gap-2.5">
             {VVIP_FEATURES.map((feature) => (
@@ -133,6 +134,30 @@ export default async function UpgradePage({
               </li>
             ))}
           </ul>
+          <div className="mt-5">
+            {pending ? (
+              <p className="rounded-lg border border-yellow-500/30 bg-yellow-500/10 px-3 py-2 text-xs font-semibold text-yellow-200">
+                VVIP payment awaiting approval.
+              </p>
+            ) : (
+              <PaymentDialog
+                kind="VVIP"
+                label={`VVIP membership · ${settings.vvipDurationDays} days`}
+                reference={reference ?? undefined}
+                amounts={amounts}
+                accounts={accounts}
+                isAuthed={Boolean(viewer.user)}
+                loginNext="/upgrade"
+                title="Pay for VVIP membership"
+                variant="flame"
+                size="lg"
+                className="w-full"
+              >
+                <Crown className="size-4" />
+                {viewer.tier === "VVIP" ? "Extend VVIP" : "Pay for VVIP"}
+              </PaymentDialog>
+            )}
+          </div>
           {viewer.tier === "VVIP" && (
             <p className="mt-5 rounded-lg border border-brand-line/50 bg-brand-soft/30 px-3 py-2 text-xs font-semibold text-brand">
               Active until {viewer.user?.vvipExpiresAt?.toLocaleDateString("en-GB")}. Renewing extends
@@ -156,6 +181,11 @@ export default async function UpgradePage({
               Choose your country on the payment form. The exact account numbers, network and
               account name appear before you pay.
             </p>
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <NetworkLogo network="MTN" />
+              <NetworkLogo network="Telecel" />
+              <NetworkLogo network="Opay" />
+            </div>
           </div>
           <ol className="mt-5 flex flex-col gap-3 text-sm text-muted">
             <li className="flex gap-3">
@@ -201,13 +231,31 @@ export default async function UpgradePage({
                   </Button>
                 </div>
               ) : (
-                <CountryPaymentForm
-                  kind="VVIP"
-                  label={`VVIP membership · ${settings.vvipDurationDays} days`}
-                  reference={reference ?? undefined}
-                  amounts={amounts}
-                  accounts={accounts}
-                />
+                <div className="rounded-xl border border-line bg-ink-2/70 p-5">
+                  <p className="text-sm leading-relaxed text-muted">
+                    Pay{" "}
+                    <span className="font-bold text-white">{formatMoney(settings.vvipPrice, "GHS")}</span>{" "}
+                    in Ghana or{" "}
+                    <span className="font-bold text-white">{formatMoney(amounts.NIGERIA, "NGN")}</span>{" "}
+                    in Nigeria, then upload your receipt. Every VIP and VVIP card unlocks for{" "}
+                    {settings.vvipDurationDays} days after approval.
+                  </p>
+                  <PaymentDialog
+                    kind="VVIP"
+                    label={`VVIP membership · ${settings.vvipDurationDays} days`}
+                    reference={reference ?? undefined}
+                    amounts={amounts}
+                    accounts={accounts}
+                    isAuthed={Boolean(viewer.user)}
+                    loginNext="/upgrade"
+                    title="Pay for VVIP membership"
+                    variant="flame"
+                    size="lg"
+                    className="mt-4 w-full"
+                  >
+                    <Send className="size-4" /> Pay for VVIP
+                  </PaymentDialog>
+                </div>
               )
             ) : (
               <div className="rounded-xl border border-line bg-ink-2/70 p-6 text-center">

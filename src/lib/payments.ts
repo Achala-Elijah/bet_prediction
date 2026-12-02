@@ -10,13 +10,25 @@ export const COUNTRY_CURRENCY = { GHANA: "GHS", NIGERIA: "NGN" } as const;
 
 export type PaymentCountryName = keyof typeof COUNTRY_CURRENCY;
 
-/** Ghana is billed in cedis; Nigeria uses the cedi-to-naira rate from Settings. */
+/**
+ * Fixed naira prices for the standard price points. Nigeria is not a straight
+ * conversion of the cedi price; any other amount falls back to the configured
+ * cedi-to-naira rate.
+ */
+const NGN_FIXED_PRICES: Record<number, number> = {
+  30: 5_000,
+  40: 8_000,
+  500: 60_000,
+};
+
+/** Ghana is billed in cedis; Nigeria uses fixed prices or the fallback rate. */
 export function amountInCountry(
   amountGhs: number,
   country: PaymentCountryName,
   ngnRate: number,
 ) {
-  return country === "GHANA" ? amountGhs : Math.round(amountGhs * ngnRate);
+  if (country === "GHANA") return amountGhs;
+  return NGN_FIXED_PRICES[amountGhs] ?? Math.round(amountGhs * ngnRate);
 }
 
 export function getPendingPayment(userId: string, tier?: Tier) {

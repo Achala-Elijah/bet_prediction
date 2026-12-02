@@ -15,6 +15,7 @@ import { toast } from "sonner";
 import { submitPaymentAction } from "@/app/actions/payments";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { NetworkLogo } from "@/components/payments/network-logo";
 import { SubmitButton } from "@/components/submit-button";
 import type { PaymentAccount } from "@/lib/payment-accounts";
 import { cn, formatMoney } from "@/lib/utils";
@@ -94,7 +95,7 @@ export function CountryPaymentForm({
                 onClick={() => setCountry(option)}
                 aria-pressed={active}
                 className={cn(
-                  "rounded-xl border p-3 text-left transition-colors",
+                  "rounded-xl border p-3 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-brand/60",
                   active ? "border-brand bg-brand-soft/40" : "border-line bg-ink-2 hover:border-line-2",
                 )}
               >
@@ -166,14 +167,17 @@ export function CountryPaymentForm({
                 className="rounded-xl border border-line bg-ink-2/70 p-4"
               >
                 <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-[10px] font-bold tracking-wider text-muted-2 uppercase">
-                      {account.network}
-                    </p>
-                    <p className="mt-0.5 font-mono text-lg font-extrabold break-all text-white">
-                      {account.number}
-                    </p>
-                    <p className="mt-0.5 text-xs font-semibold text-muted">{account.name}</p>
+                  <div className="flex min-w-0 items-start gap-3">
+                    <NetworkLogo network={account.network} />
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-bold tracking-wider text-muted-2 uppercase">
+                        {account.network}
+                      </p>
+                      <p className="mt-0.5 font-mono text-lg font-extrabold break-all text-white">
+                        {account.number}
+                      </p>
+                      <p className="mt-0.5 text-xs font-semibold text-muted">{account.name}</p>
+                    </div>
                   </div>
                   <Button
                     type="button"

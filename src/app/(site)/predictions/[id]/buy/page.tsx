@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { ArrowLeft, Banknote, CalendarDays, Lock, ShieldCheck, Sparkles } from "lucide-react";
 import { OddsChip, TierBadge } from "@/components/badges";
 import { CountryPaymentForm } from "@/components/payments/country-payment-form";
+import { PaymentDialog } from "@/components/payments/payment-dialog";
 import { Button } from "@/components/ui/button";
 import { parseAccounts } from "@/lib/payment-accounts";
 import {
@@ -11,6 +12,7 @@ import {
   getPendingCardPayment,
   PENDING_PAYMENT_MESSAGE,
   vipCardReference,
+  vvipReference,
 } from "@/lib/payments";
 import { getPrediction } from "@/lib/predictions";
 import { getViewer } from "@/lib/session";
@@ -43,6 +45,10 @@ export default async function BuyCardPage({ params }: { params: Promise<{ id: st
   const amounts = {
     GHANA: prediction.cardPrice,
     NIGERIA: amountInCountry(prediction.cardPrice, "NIGERIA", settings.ngnRate),
+  };
+  const vvipAmounts = {
+    GHANA: settings.vvipPrice,
+    NIGERIA: amountInCountry(settings.vvipPrice, "NIGERIA", settings.ngnRate),
   };
   const accounts = {
     GHANA: parseAccounts(settings.ghanaAccounts),
@@ -109,9 +115,20 @@ export default async function BuyCardPage({ params }: { params: Promise<{ id: st
               Want every game instead? VVIP membership unlocks all VIP and VVIP cards for{" "}
               {settings.vvipDurationDays} days.
             </p>
-            <Button asChild variant="outline" className="mt-4 w-full sm:w-auto">
-              <Link href="/upgrade">Get VVIP all-access</Link>
-            </Button>
+            <PaymentDialog
+              kind="VVIP"
+              label={`VVIP membership · ${settings.vvipDurationDays} days`}
+              reference={vvipReference(viewer.user.id)}
+              amounts={vvipAmounts}
+              accounts={accounts}
+              isAuthed
+              loginNext="/upgrade"
+              title="Unlock VVIP all-access"
+              variant="outline"
+              className="mt-4 w-full sm:w-auto"
+            >
+              <Sparkles className="size-4" /> Get VVIP all-access
+            </PaymentDialog>
           </section>
 
           <section className="rounded-2xl border border-line bg-panel/70 p-4 sm:p-5">

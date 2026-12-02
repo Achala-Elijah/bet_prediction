@@ -1,22 +1,49 @@
 import Link from "next/link";
 import { CalendarDays, Lock, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PaymentDialog } from "@/components/payments/payment-dialog";
 import { OddsChip, ResultBadge, TierBadge } from "@/components/badges";
+import type { PaymentAccount } from "@/lib/payment-accounts";
+import { amountInCountry, vipCardReference, vvipReference } from "@/lib/payments";
 import type { PredictionCard } from "@/lib/predictions";
 import { cn, formatDateTime, formatMoney, parseOdds } from "@/lib/utils";
+
+type Country = "GHANA" | "NIGERIA";
 
 type Props = {
   prediction: PredictionCard;
   membershipPrice: number;
+  membershipAmounts: Record<Country, number>;
+  accounts: Record<Country, PaymentAccount[]>;
+  ngnRate: number;
+  isAuthed: boolean;
+  userId?: string;
   currency: string;
 };
 
-export function PremiumCard({ prediction, membershipPrice, currency }: Props) {
+export function PremiumCard({
+  prediction,
+  membershipPrice,
+  membershipAmounts,
+  accounts,
+  ngnRate,
+  isAuthed,
+  userId,
+  currency,
+}: Props) {
   const locked = !prediction.unlocked;
   const isHighOdds = parseOdds(prediction.odds) >= 20;
   const isVipCard = prediction.tier === "VIP";
   const sellable = isVipCard && prediction.cardPrice > 0;
-  const buyHref = sellable ? `/predictions/${prediction.id}/buy` : "/upgrade?tier=VVIP";
+  const cardAmounts: Record<Country, number> = {
+    GHANA: prediction.cardPrice,
+    NIGERIA: amountInCountry(prediction.cardPrice, "NIGERIA", ngnRate),
+  };
+  const reference = sellable
+    ? vipCardReference(prediction.id)
+    : userId
+      ? vvipReference(userId)
+      : undefined;
 
   return (
     <article
@@ -102,11 +129,26 @@ export function PremiumCard({ prediction, membershipPrice, currency }: Props) {
       </div>
 
       {locked ? (
-        <Button asChild variant="flame" className="mt-4 w-full" size="lg">
-          <Link href={buyHref}>
-            <Lock className="size-4" /> {sellable ? "Buy this card" : "Unlock VVIP"}
-          </Link>
-        </Button>
+        <PaymentDialog
+          kind={sellable ? "CARD" : "VVIP"}
+          predictionId={sellable ? prediction.id : undefined}
+          label={
+            sellable
+              ? `${prediction.homeTeam} vs ${prediction.awayTeam}`
+              : "VVIP membership"
+          }
+          reference={reference}
+          amounts={sellable ? cardAmounts : membershipAmounts}
+          accounts={accounts}
+          isAuthed={isAuthed}
+          loginNext={sellable ? `/predictions/${prediction.id}/buy` : "/upgrade?tier=VVIP"}
+          title={sellable ? "Pay for this VIP card" : "Unlock VVIP all-access"}
+          variant="flame"
+          size="lg"
+          className="mt-4 w-full"
+        >
+          <Lock className="size-4" /> {sellable ? "Buy this card" : "Unlock VVIP"}
+        </PaymentDialog>
       ) : (
         <Button asChild variant="subtle" className="mt-4 w-full">
           <Link href={`/predictions/${prediction.id}`}>View full details</Link>
