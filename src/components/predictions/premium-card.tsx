@@ -86,10 +86,16 @@ export function PremiumCard({
       </div>
 
       {locked && (
-        <p className="mt-3 flex items-start gap-2 rounded-xl border border-line/70 bg-panel/40 px-3 py-2 text-[11px] leading-relaxed text-muted-2">
-          <Lock className="mt-0.5 size-3.5 shrink-0 text-brand" />
-          These tips stay hidden until this card is unlocked.
-        </p>
+        <div className="relative mt-3 flex h-36 items-center justify-center overflow-hidden rounded-2xl border border-line/70 bg-ink-2/80">
+          <div className="absolute inset-0 flex flex-col justify-center gap-3 px-6 opacity-35" aria-hidden>
+            <span className="blurred-tip h-3 w-4/5 rounded bg-muted/40" />
+            <span className="blurred-tip h-3 w-3/5 rounded bg-muted/40" />
+            <span className="blurred-tip h-3 w-2/3 rounded bg-muted/40" />
+          </div>
+          <div className="relative grid size-14 place-items-center rounded-2xl border border-brand-line/80 bg-[#06150f] text-brand shadow-[0_0_40px_-10px_rgba(44,243,139,0.6)]">
+            <Lock className="size-6" />
+          </div>
+        </div>
       )}
 
       {locked && (
