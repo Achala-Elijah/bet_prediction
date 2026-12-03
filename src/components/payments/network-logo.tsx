@@ -1,14 +1,12 @@
 import { cn } from "@/lib/utils";
 
 const LOGOS: Record<string, { src: string; alt: string }> = {
-  mtn: { src: "/logos/mtn.svg", alt: "MTN" },
   telecel: { src: "/logos/telecel.png", alt: "Telecel" },
   opay: { src: "/logos/opay.png", alt: "OPay" },
 };
 
 function logoKey(network: string) {
   const value = network.toLowerCase();
-  if (value.includes("mtn")) return "mtn";
   if (value.includes("telecel") || value.includes("vodafone")) return "telecel";
   if (value.includes("opay")) return "opay";
   return null;

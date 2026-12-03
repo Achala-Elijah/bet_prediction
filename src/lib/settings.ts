@@ -12,7 +12,7 @@ const DEFAULTS = {
   vvipDurationDays: 30,
   paymentInstructions: "",
   ngnRate: 12,
-  ghanaAccounts: "Telecel | 0503116441 | ABDUL RAHMAN\nMTN | 0599936841 | VICTORIA AMATSI",
+  ghanaAccounts: "Telecel | 0503116441 | ABDUL RAHMAN",
   nigeriaAccounts: "Opay | 8133096304 | JULIANA APOBA",
 };
 

@@ -182,7 +182,6 @@ export default async function UpgradePage({
               account name appear before you pay.
             </p>
             <div className="mt-4 flex flex-wrap items-center gap-2">
-              <NetworkLogo network="MTN" />
               <NetworkLogo network="Telecel" />
               <NetworkLogo network="Opay" />
             </div>
