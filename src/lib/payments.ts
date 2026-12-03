@@ -31,6 +31,20 @@ export function amountInCountry(
   return NGN_FIXED_PRICES[amountGhs] ?? Math.round(amountGhs * ngnRate);
 }
 
+/**
+ * A VIP card can carry its own Naira price set by the admin. Older cards
+ * without one fall back to the GHS-based conversion.
+ */
+export function cardAmountInCountry(
+  card: { cardPrice: number; cardPriceNgn: number },
+  country: PaymentCountryName,
+  ngnRate: number,
+) {
+  if (country === "GHANA") return card.cardPrice;
+  if (card.cardPriceNgn > 0) return card.cardPriceNgn;
+  return amountInCountry(card.cardPrice, country, ngnRate);
+}
+
 export function getPendingPayment(userId: string, tier?: Tier) {
   return prisma.paymentRequest.findFirst({
     where: { userId, status: "PENDING", ...(tier ? { tier } : {}) },

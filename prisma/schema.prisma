@@ -65,6 +65,7 @@ model Prediction {
   tier              Tier             @default(FREE)
   result            PredictionResult @default(PENDING)
   cardPrice         Float            @default(0)
+  cardPriceNgn      Float            @default(0)
   createdAt         DateTime         @default(now())
   updatedAt         DateTime         @updatedAt
 

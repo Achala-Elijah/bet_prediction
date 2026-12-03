@@ -135,7 +135,7 @@ export default async function DashboardPage() {
               <p className="mt-4 text-lg font-bold text-yellow-300">
                 {formatMoney(pending.amount, pending.currency)}
               </p>
-              <p className="mt-1 truncate text-sm font-semibold text-white">
+              <p className="mt-1 text-sm font-semibold break-words text-white">
                 {paymentPlanLabel(pending)}
               </p>
               <p className="mt-1 text-xs text-muted">
@@ -189,7 +189,7 @@ export default async function DashboardPage() {
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <Ticket className="size-4 text-amber-300" />
-                      <p className="truncate text-sm font-bold text-white">
+                      <p className="text-sm font-bold break-words text-white">
                         {predictionLabel(prediction)}
                       </p>
                     </div>

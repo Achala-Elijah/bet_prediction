@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import {
   amountInCountry,
+  cardAmountInCountry,
   COUNTRY_CURRENCY,
   getPendingCardPayment,
   getPendingPayment,
@@ -61,7 +62,7 @@ export async function submitPaymentAction(
 
     const prediction = await prisma.prediction.findUnique({
       where: { id: predictionId },
-      select: { id: true, tier: true, cardPrice: true },
+      select: { id: true, tier: true, cardPrice: true, cardPriceNgn: true },
     });
     if (!prediction || prediction.tier !== "VIP" || prediction.cardPrice <= 0) {
       return { error: "This card is not available for individual purchase." };
@@ -78,7 +79,7 @@ export async function submitPaymentAction(
       return { error: PENDING_PAYMENT_MESSAGE };
     }
 
-    amount = amountInCountry(prediction.cardPrice, country, settings.ngnRate);
+    amount = cardAmountInCountry(prediction, country, settings.ngnRate);
   } else {
     if (await getPendingPayment(userId, "VVIP")) {
       return { error: PENDING_PAYMENT_MESSAGE };

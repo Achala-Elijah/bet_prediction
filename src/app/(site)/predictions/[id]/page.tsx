@@ -6,7 +6,12 @@ import { PaymentDialog } from "@/components/payments/payment-dialog";
 import { ResultBadge, TierBadge } from "@/components/badges";
 import { PickList } from "@/components/predictions/pick-list";
 import { parseAccounts } from "@/lib/payment-accounts";
-import { amountInCountry, vipCardReference, vvipReference } from "@/lib/payments";
+import {
+  amountInCountry,
+  cardAmountInCountry,
+  vipCardReference,
+  vvipReference,
+} from "@/lib/payments";
 import { cardLeagueLabel, cardTitle, getPrediction } from "@/lib/predictions";
 import { getViewer } from "@/lib/session";
 import { getSettings } from "@/lib/settings";
@@ -37,7 +42,7 @@ export default async function PredictionDetailPage({
   const amounts = sellable
     ? {
         GHANA: prediction.cardPrice,
-        NIGERIA: amountInCountry(prediction.cardPrice, "NIGERIA", settings.ngnRate),
+        NIGERIA: cardAmountInCountry(prediction, "NIGERIA", settings.ngnRate),
       }
     : {
         GHANA: settings.vvipPrice,

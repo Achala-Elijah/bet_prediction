@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { parseAccounts } from "@/lib/payment-accounts";
 import {
   amountInCountry,
+  cardAmountInCountry,
   getPendingCardPayment,
   PENDING_PAYMENT_MESSAGE,
   vipCardReference,
@@ -49,7 +50,7 @@ export default async function BuyCardPage({ params }: { params: Promise<{ id: st
   const reference = vipCardReference(prediction.id);
   const amounts = {
     GHANA: prediction.cardPrice,
-    NIGERIA: amountInCountry(prediction.cardPrice, "NIGERIA", settings.ngnRate),
+    NIGERIA: cardAmountInCountry(prediction, "NIGERIA", settings.ngnRate),
   };
   const vvipAmounts = {
     GHANA: settings.vvipPrice,

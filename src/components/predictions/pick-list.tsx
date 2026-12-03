@@ -23,7 +23,7 @@ export function PickList({ picks, showContent = false, className }: Props) {
                 {picks.length > 1 ? `Pick ${index + 1} · ` : ""}
                 {pick.league}
               </p>
-              <p className="mt-0.5 truncate text-sm font-bold text-white">
+              <p className="mt-0.5 text-sm font-bold break-words text-white">
                 {pick.homeTeam}{" "}
                 <span className="text-[11px] font-medium text-muted-2">vs</span>{" "}
                 {pick.awayTeam}

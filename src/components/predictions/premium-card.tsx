@@ -5,7 +5,7 @@ import { PaymentDialog } from "@/components/payments/payment-dialog";
 import { TierBadge } from "@/components/badges";
 import { PickList } from "@/components/predictions/pick-list";
 import type { PaymentAccount } from "@/lib/payment-accounts";
-import { amountInCountry, vipCardReference, vvipReference } from "@/lib/payments";
+import { cardAmountInCountry, vipCardReference, vvipReference } from "@/lib/payments";
 import { cardLeagueLabel, cardTitle, type PredictionCard } from "@/lib/predictions";
 import { cn, formatMoney, parseOdds } from "@/lib/utils";
 
@@ -40,7 +40,7 @@ export function PremiumCard({
   const sellable = isVipCard && prediction.cardPrice > 0;
   const cardAmounts: Record<Country, number> = {
     GHANA: prediction.cardPrice,
-    NIGERIA: amountInCountry(prediction.cardPrice, "NIGERIA", ngnRate),
+    NIGERIA: cardAmountInCountry(prediction, "NIGERIA", ngnRate),
   };
   const reference = sellable
     ? vipCardReference(prediction.id)

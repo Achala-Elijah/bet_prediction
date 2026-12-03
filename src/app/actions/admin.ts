@@ -38,15 +38,30 @@ const pickSchema = z.object({
   result: z.enum(["PENDING", "WON", "LOST"]).default("PENDING"),
 });
 
-const predictionSchema = z.object({
-  title: z.string().trim().max(80).optional(),
-  tier: z.enum(["FREE", "VIP", "VVIP"]),
-  cardPrice: z.coerce.number().min(0, "Card price cannot be negative.").max(1_000_000).default(0),
-  picks: z
-    .array(pickSchema)
-    .min(1, "Add at least one prediction to the card.")
-    .max(20, "A card can hold at most 20 predictions."),
-});
+const predictionSchema = z
+  .object({
+    title: z.string().trim().max(80).optional(),
+    tier: z.enum(["FREE", "VIP", "VVIP"]),
+    cardPrice: z.coerce.number().min(0, "Card price cannot be negative.").max(1_000_000).default(0),
+    cardPriceNgn: z.coerce
+      .number()
+      .min(0, "Naira price cannot be negative.")
+      .max(100_000_000)
+      .default(0),
+    picks: z
+      .array(pickSchema)
+      .min(1, "Add at least one prediction to the card.")
+      .max(20, "A card can hold at most 20 predictions."),
+  })
+  .superRefine((data, ctx) => {
+    if (data.tier === "VIP" && data.cardPrice > 0 && data.cardPriceNgn <= 0) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["cardPriceNgn"],
+        message: "Enter the Naira price for this VIP card.",
+      });
+    }
+  });
 
 function readPredictionForm(formData: FormData) {
   let picks: unknown = [];
@@ -60,6 +75,7 @@ function readPredictionForm(formData: FormData) {
     title: formData.get("title") ?? "",
     tier: formData.get("tier"),
     cardPrice: formData.get("cardPrice") ?? 0,
+    cardPriceNgn: formData.get("cardPriceNgn") ?? 0,
     picks,
   });
 }
@@ -96,13 +112,14 @@ export async function createPredictionAction(
   const parsed = readPredictionForm(formData);
   if (!parsed.success) return { error: firstIssue(parsed.error) };
 
-  const { title, tier, cardPrice, picks } = parsed.data;
+  const { title, tier, cardPrice, cardPriceNgn, picks } = parsed.data;
   await prisma.prediction.create({
     data: {
       ...cardSummary(picks),
       title: title || null,
       tier,
       cardPrice: tier === "VIP" ? cardPrice : 0,
+      cardPriceNgn: tier === "VIP" ? cardPriceNgn : 0,
       result: aggregateResult(picks.map((pick) => pick.result)),
       picks: { create: picks },
     },
@@ -122,7 +139,7 @@ export async function updatePredictionAction(
   const parsed = readPredictionForm(formData);
   if (!parsed.success) return { error: firstIssue(parsed.error) };
 
-  const { title, tier, cardPrice, picks } = parsed.data;
+  const { title, tier, cardPrice, cardPriceNgn, picks } = parsed.data;
   await prisma.prediction.update({
     where: { id },
     data: {
@@ -130,6 +147,7 @@ export async function updatePredictionAction(
       title: title || null,
       tier,
       cardPrice: tier === "VIP" ? cardPrice : 0,
+      cardPriceNgn: tier === "VIP" ? cardPriceNgn : 0,
       result: aggregateResult(picks.map((pick) => pick.result)),
       picks: { deleteMany: {}, create: picks },
     },
@@ -153,6 +171,36 @@ export async function setPredictionResultAction(
     }),
     prisma.prediction.update({ where: { id }, data: { result: parsed.data } }),
   ]);
+  revalidatePredictionSurfaces();
+  return { ok: true };
+}
+
+export async function setPickResultAction(
+  pickId: string,
+  result: "PENDING" | "WON" | "LOST",
+): Promise<{ ok: boolean; error?: string }> {
+  await assertAdmin();
+  const parsed = z.enum(["PENDING", "WON", "LOST"]).safeParse(result);
+  if (!parsed.success) return { ok: false, error: "Invalid result." };
+
+  const pick = await prisma.predictionPick.findUnique({
+    where: { id: pickId },
+    select: { predictionId: true },
+  });
+  if (!pick) return { ok: false, error: "Pick not found." };
+
+  await prisma.$transaction(async (tx) => {
+    await tx.predictionPick.update({ where: { id: pickId }, data: { result: parsed.data } });
+    const siblings = await tx.predictionPick.findMany({
+      where: { predictionId: pick.predictionId },
+      select: { result: true },
+    });
+    await tx.prediction.update({
+      where: { id: pick.predictionId },
+      data: { result: aggregateResult(siblings.map((sibling) => sibling.result)) },
+    });
+  });
+
   revalidatePredictionSurfaces();
   return { ok: true };
 }

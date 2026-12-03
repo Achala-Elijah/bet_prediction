@@ -30,6 +30,7 @@ const cardSelect = {
   tier: true,
   result: true,
   cardPrice: true,
+  cardPriceNgn: true,
   createdAt: true,
   updatedAt: true,
   picks: { select: pickMetaSelect, orderBy: [{ matchTime: "asc" }, { createdAt: "asc" }] },

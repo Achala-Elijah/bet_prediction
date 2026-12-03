@@ -35,6 +35,7 @@ export type PredictionFormValues = {
   title: string;
   tier: "FREE" | "VIP" | "VVIP";
   cardPrice: number;
+  cardPriceNgn: number;
   picks: PredictionPickValues[];
 };
 
@@ -50,6 +51,12 @@ const emptyPick = (): PredictionPickValues => ({
 
 export function PredictionFormDialog({ initial }: { initial?: PredictionFormValues }) {
   const [open, setOpen] = useState(false);
+  const [title, setTitle] = useState(initial?.title ?? "");
+  const [tier, setTier] = useState<PredictionFormValues["tier"]>(initial?.tier ?? "FREE");
+  const [cardPrice, setCardPrice] = useState(String(initial?.cardPrice ?? 30));
+  const [cardPriceNgn, setCardPriceNgn] = useState(
+    initial?.cardPriceNgn ? String(initial.cardPriceNgn) : "",
+  );
   const [picks, setPicks] = useState<PredictionPickValues[]>(
     initial && initial.picks.length > 0 ? initial.picks : [emptyPick()],
   );
@@ -71,7 +78,13 @@ export function PredictionFormDialog({ initial }: { initial?: PredictionFormValu
 
   function handleOpenChange(next: boolean) {
     setOpen(next);
-    if (next && !isEdit) setPicks([emptyPick()]);
+    if (next && !isEdit) {
+      setTitle("");
+      setTier("FREE");
+      setCardPrice("30");
+      setCardPriceNgn("");
+      setPicks([emptyPick()]);
+    }
   }
 
   function updatePick(index: number, patch: Partial<PredictionPickValues>) {
@@ -121,14 +134,22 @@ export function PredictionFormDialog({ initial }: { initial?: PredictionFormValu
               id="title"
               name="title"
               placeholder="Saturday Banker — leave blank to show the first fixture"
-              defaultValue={initial?.title}
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
             />
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-[1fr_1fr_1fr]">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_1.4fr]">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="tier">Tier</Label>
-              <Select id="tier" name="tier" defaultValue={initial?.tier ?? "FREE"}>
+              <Select
+                id="tier"
+                name="tier"
+                value={tier}
+                onChange={(event) =>
+                  setTier(event.target.value as PredictionFormValues["tier"])
+                }
+              >
                 <option value="FREE">FREE</option>
                 <option value="VIP">VIP</option>
                 <option value="VVIP">VVIP</option>
@@ -143,11 +164,25 @@ export function PredictionFormDialog({ initial }: { initial?: PredictionFormValu
                 step="0.01"
                 min="0"
                 placeholder="30 or 40"
-                defaultValue={initial?.cardPrice ?? 30}
+                value={cardPrice}
+                onChange={(event) => setCardPrice(event.target.value)}
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="cardPriceNgn">VIP card price (NGN)</Label>
+              <Input
+                id="cardPriceNgn"
+                name="cardPriceNgn"
+                type="number"
+                step="1"
+                min="0"
+                placeholder="5000 or 8000"
+                value={cardPriceNgn}
+                onChange={(event) => setCardPriceNgn(event.target.value)}
               />
             </div>
             <p className="self-end pb-2 text-[11px] leading-snug text-muted-2">
-              Price applies only to VIP cards.
+              Prices apply only to VIP cards. Nigerian buyers pay the Naira price you set here.
             </p>
           </div>
 

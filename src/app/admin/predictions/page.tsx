@@ -1,22 +1,28 @@
 import type { Metadata } from "next";
 import { CalendarClock } from "lucide-react";
 import { ResultBadge, TierBadge } from "@/components/badges";
+import { PickResultActions } from "@/components/admin/pick-result-actions";
 import {
   PredictionFormDialog,
   type PredictionFormValues,
 } from "@/components/admin/prediction-form-dialog";
 import { PredictionRowActions } from "@/components/admin/prediction-row-actions";
+import { amountInCountry } from "@/lib/payments";
 import { prisma } from "@/lib/prisma";
+import { getSettings } from "@/lib/settings";
 import { formatDateTime, formatMoney, toDateTimeLocalValue } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Predictions" };
 
 export default async function AdminPredictionsPage() {
-  const predictions = await prisma.prediction.findMany({
-    orderBy: [{ matchTime: "desc" }],
-    take: 200,
-    include: { picks: { orderBy: [{ matchTime: "asc" }, { createdAt: "asc" }] } },
-  });
+  const [predictions, settings] = await Promise.all([
+    prisma.prediction.findMany({
+      orderBy: [{ matchTime: "desc" }],
+      take: 200,
+      include: { picks: { orderBy: [{ matchTime: "asc" }, { createdAt: "asc" }] } },
+    }),
+    getSettings(),
+  ]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -60,6 +66,11 @@ export default async function AdminPredictionsPage() {
                 title: prediction.title ?? "",
                 tier: prediction.tier,
                 cardPrice: prediction.cardPrice,
+                cardPriceNgn:
+                  prediction.cardPriceNgn ||
+                  (prediction.cardPrice > 0
+                    ? amountInCountry(prediction.cardPrice, "NIGERIA", settings.ngnRate)
+                    : 0),
                 picks: picks.map((pick) => ({
                   league: pick.league,
                   homeTeam: pick.homeTeam,
@@ -97,8 +108,9 @@ export default async function AdminPredictionsPage() {
                             {pick.homeTeam} vs {pick.awayTeam}
                           </span>
                           <span className="text-[10px] font-bold text-brand">@{pick.odds}</span>
-                          <span className="truncate text-muted-2">· {pick.predictionContent}</span>
+                          <span className="text-muted-2">· {pick.predictionContent}</span>
                           <ResultBadge result={pick.result} />
+                          <PickResultActions pickId={pick.id} result={pick.result} />
                         </li>
                       ))}
                     </ul>
@@ -120,6 +132,12 @@ export default async function AdminPredictionsPage() {
                         </p>
                         <p className="mt-0.5 text-xs font-bold text-amber-300">
                           {formatMoney(prediction.cardPrice, "GHS")}
+                          {prediction.cardPriceNgn > 0 && (
+                            <span className="font-semibold text-muted">
+                              {" "}
+                              · {formatMoney(prediction.cardPriceNgn, "NGN")}
+                            </span>
+                          )}
                         </p>
                       </div>
                     )}
